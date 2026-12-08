@@ -1,5 +1,5 @@
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
-const MODEL_NAME = (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+const MODEL_NAME = "gemini-3.8-flash";
 
 const FEATURE_LABELS = {
     q01_sensory_experience: "The product provides an enjoyable sensory experience.",
