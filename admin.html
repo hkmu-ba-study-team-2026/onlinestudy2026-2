@@ -244,15 +244,35 @@
 </div>
 
 <script>
-    // 定義 Pre-Survey Section 1A 排序題（6 項產品特徵）
-    const SURVEY1_QUESTIONS = [
-        { key: "q01_sensory_experience", header: "Pre_S1_Rank_SensoryExperience" },
-        { key: "q05_healthy",             header: "Pre_S1_Rank_Healthy" },
-        { key: "q06_safe_to_consume",     header: "Pre_S1_Rank_SafeToConsume" },
-        { key: "q08_price_justified",     header: "Pre_S1_Rank_PriceJustified" },
-        { key: "q11_versatile_use",       header: "Pre_S1_Rank_VersatileUse" },
-        { key: "q15_no_exploitation",     header: "Pre_S1_Rank_NoExploitation" }
+    // 定義 Pre-Survey Section 1A 單選題（6 項產品特徵）
+    const SURVEY1_FEATURES = [
+        { key: "q01_sensory_experience", header: "Pre_S1_Selected_SensoryExperience", label: "The product provides an enjoyable sensory experience." },
+        { key: "q05_healthy",            header: "Pre_S1_Selected_Healthy",           label: "The product is healthy." },
+        { key: "q06_safe_to_consume",    header: "Pre_S1_Selected_SafeToConsume",     label: "The product is safe to consume." },
+        { key: "q08_price_justified",    header: "Pre_S1_Selected_PriceJustified",    label: "The benefits I receive from the product justify its price." },
+        { key: "q11_versatile_use",      header: "Pre_S1_Selected_VersatileUse",      label: "The product can be used in different meals or recipes." },
+        { key: "q15_fresh",              header: "Pre_S1_Selected_Fresh",             label: "The product is fresh." }
     ];
+
+    function resolveSection1Choice(record) {
+        if (!record || typeof record !== "object") {
+            return { key: "", label: "" };
+        }
+        if (record.selectedFeatureKey) {
+            const matched = SURVEY1_FEATURES.find(f => f.key === record.selectedFeatureKey);
+            return {
+                key: record.selectedFeatureKey,
+                label: record.selectedFeatureLabel || (matched ? matched.label : "")
+            };
+        }
+        if (record.responses && typeof record.responses === "object") {
+            const matched = SURVEY1_FEATURES.find(f => Number(record.responses[f.key]) === 1);
+            if (matched) {
+                return { key: matched.key, label: matched.label };
+            }
+        }
+        return { key: "", label: "" };
+    }
 
     // 定義 Pre-Survey Section 1B (3 題)[cite: 6]
     const SURVEY2_QUESTIONS = [
@@ -477,7 +497,10 @@
             const legacy = legacyList.find(item => item.participantID === pid);
 
             const s1Time = s1?.submittedAt || legacy?.submittedAt || "--";
-            const s1Count = s1?.responses ? Object.keys(s1.responses).length : (legacy?.responses ? "Legacy" : "0");
+            const s1Choice = resolveSection1Choice(s1 || legacy);
+            const s1Display = s1Choice.label
+                ? `${s1Choice.key}: ${s1Choice.label}`
+                : (legacy?.responses ? "Legacy" : "None");
 
             const s2Time = s2?.submittedAt || "--";
             const s2Count = s2?.responses ? Object.keys(s2.responses).length : "0";
@@ -489,7 +512,7 @@
                 <td>${idx + 1}</td>
                 <td><strong>${pid}</strong></td>
                 <td>${s1Time}</td>
-                <td><span class="badge ${s1 ? 'badge-success' : 'badge-warning'}">${s1Count} Qs</span></td>
+                <td><span class="badge ${s1Choice.key ? 'badge-success' : 'badge-warning'}">${s1Display}</span></td>
                 <td>${s2Time}</td>
                 <td><span class="badge ${s2 ? 'badge-success' : 'badge-warning'}">${s2Count} Qs</span></td>
                 <td><small>${nudge}</small></td>
@@ -586,10 +609,12 @@
                 row["Random_Assignment_Val"] = "";
                 row["AI_Nudge_Text"] = "";
 
-                // 3. Pre-Survey Section 1A 區段 (6 項排序題)[cite: 6]
+                // 3. Pre-Survey Section 1A 區段 (單選最重視特徵)
                 row["Pre_S1_Submitted_Time"] = "";
-                SURVEY1_QUESTIONS.forEach(q => {
-                    row[q.header] = "";
+                row["Pre_S1_Most_Important_Feature_Key"] = "";
+                row["Pre_S1_Most_Important_Feature"] = "";
+                SURVEY1_FEATURES.forEach(f => {
+                    row[f.header] = "";
                 });
 
                 // 4. Pre-Survey Section 1B 區段 (3 題)[cite: 6]
@@ -668,9 +693,12 @@
                     masterDataMap[pid]["Experiment_Condition"] = s.conditionGroup || (s.isExperimental ? "AI_Personalized" : "Traditional_Static") || "";
                     masterDataMap[pid]["Random_Assignment_Val"] = s.randomVariable !== undefined ? s.randomVariable : "";
                     masterDataMap[pid]["AI_Nudge_Text"] = s.nudgeContent || "";
-                    if (s.responses) {
-                        SURVEY1_QUESTIONS.forEach(q => {
-                            if (s.responses[q.key] !== undefined) masterDataMap[pid][q.header] = s.responses[q.key];
+                    const choice = resolveSection1Choice(s);
+                    masterDataMap[pid]["Pre_S1_Most_Important_Feature_Key"] = choice.key;
+                    masterDataMap[pid]["Pre_S1_Most_Important_Feature"] = choice.label;
+                    if (choice.key) {
+                        SURVEY1_FEATURES.forEach(f => {
+                            masterDataMap[pid][f.header] = (f.key === choice.key) ? 1 : 0;
                         });
                     }
                 }
@@ -695,10 +723,15 @@
                 if (masterDataMap[pid] && !masterDataMap[pid]["Pre_S1_Submitted_Time"]) {
                     masterDataMap[pid]["Pre_S1_Submitted_Time"] = l.submittedAt || "";
                     masterDataMap[pid]["AI_Nudge_Text"] = l.nudgeContent || l.nudgeText || "";
-                    if (l.responses) {
-                        SURVEY1_QUESTIONS.forEach(q => {
-                            if (l.responses[q.key] !== undefined) masterDataMap[pid][q.header] = l.responses[q.key];
+                    const choice = resolveSection1Choice(l);
+                    masterDataMap[pid]["Pre_S1_Most_Important_Feature_Key"] = choice.key;
+                    masterDataMap[pid]["Pre_S1_Most_Important_Feature"] = choice.label;
+                    if (choice.key) {
+                        SURVEY1_FEATURES.forEach(f => {
+                            masterDataMap[pid][f.header] = (f.key === choice.key) ? 1 : 0;
                         });
+                    }
+                    if (l.responses) {
                         SURVEY2_QUESTIONS.forEach(q => {
                             if (l.responses[q.key] !== undefined) masterDataMap[pid][q.header] = l.responses[q.key];
                         });

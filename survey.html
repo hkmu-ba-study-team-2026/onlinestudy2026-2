@@ -130,60 +130,46 @@
             border-radius: 4px;
         }
 
-        /* 排序題項目卡片 */
-        .rank-item-card {
+        /* 單選題項目卡片 */
+        .feature-option-card {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 14px;
             background: #ffffff;
             border: 1.5px solid var(--border-color);
             border-radius: 8px;
             padding: 14px 18px;
             margin-bottom: 12px;
+            cursor: pointer;
             transition: all 0.2s ease;
         }
 
-        .rank-item-card:hover {
-            border-color: #cbd5e1;
+        .feature-option-card:hover {
+            border-color: #94a3b8;
+            background-color: #f8fafc;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
         }
 
-        .rank-item-text {
+        .feature-option-card.selected,
+        .feature-option-card:has(input[type="radio"]:checked) {
+            border-color: var(--accent-color);
+            background-color: #eff6ff;
+            box-shadow: 0 0 0 1px var(--accent-color);
+        }
+
+        .feature-option-card input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .feature-option-text {
             font-size: 0.95rem;
             font-weight: 600;
             color: var(--text-primary);
             flex: 1;
-            padding-right: 15px;
-        }
-
-        .rank-select-wrapper {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .rank-select-label {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: var(--text-secondary);
-        }
-
-        .rank-select {
-            padding: 8px 12px;
-            border: 1.5px solid var(--border-color);
-            border-radius: 6px;
-            font-size: 0.92rem;
-            font-weight: 700;
-            color: var(--accent-color);
-            background-color: #f8fafc;
-            cursor: pointer;
-            outline: none;
-            min-width: 140px;
-        }
-
-        .rank-select:focus {
-            border-color: var(--accent-color);
-            background-color: #ffffff;
         }
 
         .error-message {
@@ -225,17 +211,9 @@
         @media (max-width: 600px) {
             body { padding: 10px; }
             .container { padding: 16px; height: calc(100vh - 20px); }
-            .rank-item-card {
-                flex-direction: column;
-                align-items: flex-start;
+            .feature-option-card {
+                padding: 12px 14px;
                 gap: 10px;
-            }
-            .rank-select-wrapper {
-                width: 100%;
-                justify-content: space-between;
-            }
-            .rank-select {
-                flex: 1;
             }
         }
     </style>
@@ -269,10 +247,10 @@
         </header>
 
         <div class="instruction-box">
-            <strong>Instruction:</strong> Please rank the following product features according to their importance to you, from <strong>Rank 1 (Most important)</strong> to <strong>Rank 6 (Least important)</strong>. Each rank must be unique.
+            <strong>Instruction:</strong> Please select the <strong>single product feature</strong> that is <strong>most important</strong> to you when purchasing grocery items.
         </div>
 
-<!--        <button type="button" class="dev-autofill-btn" onclick="autoFillRandom()">⚡ Quick Autofill (Random Unique) [To be removed in deployment]</button>-->
+<!--        <button type="button" class="dev-autofill-btn" onclick="autoFillRandom()">⚡ Quick Autofill (Random) [To be removed in deployment]</button>-->
     </div>
 
     <form id="surveyForm" onsubmit="handleSubmit(event)">
@@ -281,76 +259,46 @@
             <strong id="displayPid" style="font-size: 1rem; color: #1e293b; margin-left: 6px;"></strong>
         </div>
 
-        <div id="rankingListContainer">
+        <div id="featureOptionsContainer" role="radiogroup" aria-label="Most important product feature">
             <!-- 1. Sensory Experience -->
-            <div class="rank-item-card">
-                <span class="rank-item-text">1. The product provides an enjoyable sensory experience.</span>
-                <div class="rank-select-wrapper">
-                    <span class="rank-select-label">Rank:</span>
-                    <select class="rank-select" name="q01_sensory_experience" required>
-                        <option value="" disabled selected>Select rank...</option>
-                    </select>
-                </div>
-            </div>
+            <label class="feature-option-card">
+                <input type="radio" name="most_important_feature" value="q01_sensory_experience" required>
+                <span class="feature-option-text">1. The product provides an enjoyable sensory experience.</span>
+            </label>
 
             <!-- 2. Healthy -->
-            <div class="rank-item-card">
-                <span class="rank-item-text">2. The product is healthy.</span>
-                <div class="rank-select-wrapper">
-                    <span class="rank-select-label">Rank:</span>
-                    <select class="rank-select" name="q05_healthy" required>
-                        <option value="" disabled selected>Select rank...</option>
-                    </select>
-                </div>
-            </div>
+            <label class="feature-option-card">
+                <input type="radio" name="most_important_feature" value="q05_healthy" required>
+                <span class="feature-option-text">2. The product is healthy.</span>
+            </label>
 
             <!-- 3. Safe to consume -->
-            <div class="rank-item-card">
-                <span class="rank-item-text">3. The product is safe to consume.</span>
-                <div class="rank-select-wrapper">
-                    <span class="rank-select-label">Rank:</span>
-                    <select class="rank-select" name="q06_safe_to_consume" required>
-                        <option value="" disabled selected>Select rank...</option>
-                    </select>
-                </div>
-            </div>
+            <label class="feature-option-card">
+                <input type="radio" name="most_important_feature" value="q06_safe_to_consume" required>
+                <span class="feature-option-text">3. The product is safe to consume.</span>
+            </label>
 
             <!-- 4. Justify price -->
-            <div class="rank-item-card">
-                <span class="rank-item-text">4. The benefits I receive from the product justify its price.</span>
-                <div class="rank-select-wrapper">
-                    <span class="rank-select-label">Rank:</span>
-                    <select class="rank-select" name="q08_price_justified" required>
-                        <option value="" disabled selected>Select rank...</option>
-                    </select>
-                </div>
-            </div>
+            <label class="feature-option-card">
+                <input type="radio" name="most_important_feature" value="q08_price_justified" required>
+                <span class="feature-option-text">4. The benefits I receive from the product justify its price.</span>
+            </label>
 
             <!-- 5. Versatile use -->
-            <div class="rank-item-card">
-                <span class="rank-item-text">5. The product can be used in different meals or recipes.</span>
-                <div class="rank-select-wrapper">
-                    <span class="rank-select-label">Rank:</span>
-                    <select class="rank-select" name="q11_versatile_use" required>
-                        <option value="" disabled selected>Select rank...</option>
-                    </select>
-                </div>
-            </div>
+            <label class="feature-option-card">
+                <input type="radio" name="most_important_feature" value="q11_versatile_use" required>
+                <span class="feature-option-text">5. The product can be used in different meals or recipes.</span>
+            </label>
 
             <!-- 6. No exploitation -->
-            <div class="rank-item-card">
-                <span class="rank-item-text">6. The product is produced without exploitation.</span>
-                <div class="rank-select-wrapper">
-                    <span class="rank-select-label">Rank:</span>
-                    <select class="rank-select" name="q15_no_exploitation" required>
-                        <option value="" disabled selected>Select rank...</option>
-                    </select>
-                </div>
-            </div>
+            <label class="feature-option-card">
+                <input type="radio" name="most_important_feature" value="q15_fresh" required>
+                <span class="feature-option-text">6. The product is fresh.</span>
+            </label>
         </div>
 
-        <div id="duplicateRankError" class="error-message">
-            ⚠️ Each rank must be unique! Please make sure you have not assigned the same rank to multiple features.
+        <div id="selectionError" class="error-message">
+            ⚠️ Please select one feature before proceeding.
         </div>
 
         <button type="submit" id="submitBtn" class="submit-btn">Next →</button>
@@ -383,43 +331,40 @@
         if (displayPidEl) displayPidEl.textContent = participantNum;
     }
 
-    // 6 個目標題目的 Key
-    const questionIds = [
-        "q01_sensory_experience",
-        "q05_healthy",
-        "q06_safe_to_consume",
-        "q08_price_justified",
-        "q11_versatile_use",
-        "q15_no_exploitation"
+    // 6 個目標特徵選項
+    const FEATURES = [
+        { key: "q01_sensory_experience", label: "The product provides an enjoyable sensory experience." },
+        { key: "q05_healthy", label: "The product is healthy." },
+        { key: "q06_safe_to_consume", label: "The product is safe to consume." },
+        { key: "q08_price_justified", label: "The benefits I receive from the product justify its price." },
+        { key: "q11_versatile_use", label: "The product can be used in different meals or recipes." },
+        { key: "q15_fresh", label: "The product is produced without exploitation." }
     ];
 
-    const TOTAL_RANKS = questionIds.length; // 6
+    const featureRadios = document.querySelectorAll('input[name="most_important_feature"]');
 
-    // 動態填入 Rank 1 ~ Rank 6 選項
-    const selects = document.querySelectorAll('.rank-select');
-    selects.forEach(select => {
-        for (let r = 1; r <= TOTAL_RANKS; r++) {
-            const opt = document.createElement('option');
-            opt.value = r;
-            if (r === 1) opt.textContent = `${r} (Most important)`;
-            else if (r === TOTAL_RANKS) opt.textContent = `${r} (Least important)`;
-            else opt.textContent = `${r}`;
-            select.appendChild(opt);
-        }
+    function updateSelectedCardStyles() {
+        document.querySelectorAll('.feature-option-card').forEach(card => {
+            const radio = card.querySelector('input[type="radio"]');
+            card.classList.toggle('selected', Boolean(radio && radio.checked));
+        });
+    }
 
-        // 變更時隱藏錯誤提示
-        select.addEventListener('change', () => {
-            document.getElementById('duplicateRankError').style.display = 'none';
+    featureRadios.forEach(radio => {
+        radio.addEventListener('change', () => {
+            updateSelectedCardStyles();
+            document.getElementById('selectionError').style.display = 'none';
         });
     });
 
-    // 快速測試填入隨機不重複排名
+    // 快速測試隨機單選一項
     function autoFillRandom() {
-        const ranks = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5);
-        selects.forEach((sel, idx) => {
-            sel.value = ranks[idx];
-        });
-        document.getElementById('duplicateRankError').style.display = 'none';
+        const idx = Math.floor(Math.random() * featureRadios.length);
+        if (featureRadios[idx]) {
+            featureRadios[idx].checked = true;
+            updateSelectedCardStyles();
+            document.getElementById('selectionError').style.display = 'none';
+        }
     }
 
     const productsList = [
@@ -434,33 +379,38 @@
         event.preventDefault();
 
         const formData = new FormData(event.target);
-        const survey1Responses = {};
-        const selectedRanks = [];
+        const selectedKey = formData.get('most_important_feature');
+        const selectedFeature = FEATURES.find(f => f.key === selectedKey);
 
-        questionIds.forEach(qId => {
-            const val = parseInt(formData.get(qId), 10);
-            survey1Responses[qId] = val;
-            selectedRanks.push(val);
-        });
-
-        // 驗證是否每題都有唯一排名
-        const uniqueRanks = new Set(selectedRanks);
-        if (uniqueRanks.size !== TOTAL_RANKS) {
-            const errEl = document.getElementById('duplicateRankError');
+        if (!selectedFeature) {
+            const errEl = document.getElementById('selectionError');
             errEl.style.display = 'block';
             errEl.scrollIntoView({ behavior: 'smooth' });
             return;
         }
 
-        console.log("🚀 Submitting Section 1A Rankings:", survey1Responses);
+        const survey1Responses = {};
+        FEATURES.forEach(f => {
+            survey1Responses[f.key] = (f.key === selectedFeature.key) ? 1 : 0;
+        });
+
+        console.log("🚀 Submitting Section 1A Most Important Feature:", selectedFeature);
 
         const submitBtn = document.getElementById('submitBtn');
         submitBtn.disabled = true;
         submitBtn.textContent = 'Saving & Loading Section 1B...';
 
-        localStorage.setItem('survey1_responses', JSON.stringify(survey1Responses));
+        localStorage.setItem('survey1_responses', JSON.stringify({
+            selectedFeatureKey: selectedFeature.key,
+            selectedFeatureLabel: selectedFeature.label,
+            responses: survey1Responses
+        }));
 
-        const userPreferences = { surveyResponses: survey1Responses };
+        const userPreferences = {
+            mostImportantFeatureKey: selectedFeature.key,
+            mostImportantFeature: selectedFeature.label,
+            surveyResponses: survey1Responses
+        };
         const payload = { products: productsList, preferences: userPreferences };
 
         let nudgeText = "";
@@ -512,13 +462,15 @@
         const firebaseData = {
             participantID: participantNum,
             section: 1,
-            type: "ranking",
+            type: "single_choice",
             submittedAt: new Date().toLocaleString(),
             submittedAtTimestamp: Date.now(),
             randomVariable: randomAssignmentVal,      // 記錄精確浮點數 (0.0 ~ 1.0)
             conditionGroup: conditionGroup,          // 記錄 "AI_Personalized" 或 "Traditional_Static"
             isExperimental: isExperimentalGroup,     // 記錄布林值 true/false
             nudgeContent: nudgeText,
+            selectedFeatureKey: selectedFeature.key,
+            selectedFeatureLabel: selectedFeature.label,
             responses: survey1Responses
         };
 

@@ -64,7 +64,7 @@ const products = [
     { id: 1, name: "Organic Cherry Tomato", price: 3.48, isFeatured: true },
     { id: 2, name: "100% Natural Chicken Drumsticks", price: 2.29, isFeatured: true },
     { id: 3, name: "Cage-Free Eggs", price: 7.49, isFeatured: true },
-    { id: 4, name: "Organic Strawberries", price: 2.38, isFeatured: true },
+    { id: 4, name: "Organic Strawberries", price: 3.68, isFeatured: true },
     { id: 5, name: "Greek Yogurt", price: 4.99, isFeatured: true },
 
     // 2. Fresh Fruits (常規水果，ID: 6 ~ 10)

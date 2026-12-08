@@ -1,5 +1,47 @@
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
-const MODEL_NAME = "gemini-3.5-flash";
+const MODEL_NAME = (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+
+const FEATURE_LABELS = {
+    q01_sensory_experience: "The product provides an enjoyable sensory experience.",
+    q05_healthy: "The product is healthy.",
+    q06_safe_to_consume: "The product is safe to consume.",
+    q08_price_justified: "The benefits I receive from the product justify its price.",
+    q11_versatile_use: "The product can be used in different meals or recipes.",
+    q15_fresh: "The product is fresh."
+};
+
+function resolveMostImportantFeature(preferences = {}) {
+    if (!preferences || typeof preferences !== "object") {
+        return "Eco-sustainability and product quality";
+    }
+
+    if (typeof preferences.mostImportantFeature === "string" && preferences.mostImportantFeature.trim()) {
+        return preferences.mostImportantFeature.trim();
+    }
+
+    if (typeof preferences.mostImportantFeatureKey === "string" && FEATURE_LABELS[preferences.mostImportantFeatureKey]) {
+        return FEATURE_LABELS[preferences.mostImportantFeatureKey];
+    }
+
+    if (typeof preferences.selectedFeatureLabel === "string" && preferences.selectedFeatureLabel.trim()) {
+        return preferences.selectedFeatureLabel.trim();
+    }
+
+    if (typeof preferences.selectedFeatureKey === "string" && FEATURE_LABELS[preferences.selectedFeatureKey]) {
+        return FEATURE_LABELS[preferences.selectedFeatureKey];
+    }
+
+    // Backward compatibility for legacy ranking payloads
+    if (preferences.surveyResponses && typeof preferences.surveyResponses === "object") {
+        for (const [key, value] of Object.entries(preferences.surveyResponses)) {
+            if (value === 1 || value === "1") {
+                return FEATURE_LABELS[key] || key;
+            }
+        }
+    }
+
+    return "Eco-sustainability and product quality";
+}
 
 async function getAiRecommendationsFromGemini(products, preferences) {
     if (!GEMINI_API_KEY) {
@@ -10,21 +52,22 @@ async function getAiRecommendationsFromGemini(products, preferences) {
         ? products.map(p => (typeof p === 'string' ? p : (p.name || String(p))))
         : [];
 
+    const mostImportantFeature = resolveMostImportantFeature(preferences);
+
     const promptText = `
-User Preferences from survey (1-6 score, 1 is extremely important, 6 is not at all important): ${JSON.stringify(preferences)}
+User's Most Important Product Feature: ${mostImportantFeature}
 Featured Products (with descriptions): ${JSON.stringify(simplifiedProducts)}
 
 Task:
 Write a single concise sentence recommending these featured products.
 Rules:
-1. Promote their eco-sustainability based on user preferences.
-2. Emphasize the product features fitting the most important factor (userPreference score = 1) in user preferences.
-3. Extend and focus heavily on describing the features of the products satisfying the most important user preferences.
-4. The recommendation MUST STRICTLY be written as "Consider items with an ‘eco-friendly’ badge, which are produced using sustainable practices.", followed by the recommendation which should be STRICTLY LESS THAN 13 WORDS.
-6. Do NOT mention words like "survey", "based on your preference", "align with you" or "scale".
-7. Do NOT use wordings implying taking user preferences or referring to user preferences.
-8. Do NOT directly mention the name of the products. ONLY mention the features, advantage and benefits of them.
-9. Output plain text only. No markdown, no quotes, no explanation.
+1. Promote their eco-sustainability while emphasizing how the product features satisfy the user's most important product feature.
+2. Focus heavily on describing the product features, advantages, and benefits that satisfy that single most important feature.
+3. The recommendation MUST STRICTLY begin with "Consider items with an ‘eco-friendly’ badge, which are produced using sustainable practices.", followed by a single space and the tailored addition which should be STRICTLY LESS THAN 13 WORDS.
+4. Do NOT mention words like "survey", "based on your preference", "align with you", "selected", or "scale".
+5. Do NOT use wordings implying taking user preferences or referring to user preferences.
+6. Do NOT directly mention the name of the products. ONLY mention the features, advantages, and benefits of them.
+7. Output plain text only. No markdown, no quotes, no explanation.
 `;
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
