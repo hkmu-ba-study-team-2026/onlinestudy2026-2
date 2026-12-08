@@ -174,8 +174,25 @@
             border-radius: 30px;
             display: inline-flex;
             align-items: center;
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
-            animation: pulse 2s infinite;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.2);
+            transition: all 0.25s ease;
+        }
+
+        .budget-badge.low-budget {
+            color: #991b1b;
+            background: #fef2f2;
+            border-color: #f87171;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.03);
+            }
         }
     </style>
 </head>

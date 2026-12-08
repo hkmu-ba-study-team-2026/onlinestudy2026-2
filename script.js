@@ -184,7 +184,7 @@ document.querySelectorAll('.add-btn').forEach(btn => {
             let currentTotal = 0;
             cart.forEach(item => currentTotal += (item.price * item.quantity));
 
-            if (currentTotal + product.price > MAX_BUDGET) {
+            if (Math.round(currentTotal + product.price) > MAX_BUDGET) {
                 e.stopImmediatePropagation();
                 e.preventDefault();
                 if (typeof showBudgetModal === 'function') {

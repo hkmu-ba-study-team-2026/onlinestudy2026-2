@@ -7,7 +7,8 @@ const FEATURE_LABELS = {
     q06_safe_to_consume: "The product is safe to consume.",
     q08_price_justified: "The benefits I receive from the product justify its price.",
     q11_versatile_use: "The product can be used in different meals or recipes.",
-    q15_fresh: "The product is fresh."
+    q15_fresh: "The product is fresh.",
+    q15_no_exploitation: "The product is produced without exploitation."
 };
 
 function resolveMostImportantFeature(preferences = {}) {

@@ -81,6 +81,10 @@
         { key: "q15_fresh",              header: "Pre_S1_Selected_Fresh",             label: "The product is fresh." }
     ];
 
+    const LEGACY_SURVEY1_FEATURES = {
+        q15_no_exploitation: "The product is produced without exploitation."
+    };
+
     function resolveSection1Choice(record) {
         if (!record || typeof record !== "object") {
             return { key: "", label: "" };
@@ -89,13 +93,18 @@
             const matched = SURVEY1_FEATURES.find(f => f.key === record.selectedFeatureKey);
             return {
                 key: record.selectedFeatureKey,
-                label: record.selectedFeatureLabel || (matched ? matched.label : "")
+                label: record.selectedFeatureLabel || (matched ? matched.label : (LEGACY_SURVEY1_FEATURES[record.selectedFeatureKey] || ""))
             };
         }
         if (record.responses && typeof record.responses === "object") {
             const matched = SURVEY1_FEATURES.find(f => Number(record.responses[f.key]) === 1);
             if (matched) {
                 return { key: matched.key, label: matched.label };
+            }
+            for (const [legacyKey, legacyLabel] of Object.entries(LEGACY_SURVEY1_FEATURES)) {
+                if (Number(record.responses[legacyKey]) === 1) {
+                    return { key: legacyKey, label: legacyLabel };
+                }
             }
         }
         return { key: "", label: "" };
@@ -381,6 +390,13 @@
                         });
                     }
                     masterDataMap[pid]["Featured_Items_Total_Amount"] = parseFloat((calcFeaturedAmount || 0).toFixed(2));
+
+                    for (let i = 1; i <= 36; i++) {
+                        masterDataMap[pid][`Item_${i}_Total_Qty`] = 0;
+                        masterDataMap[pid][`Item_${i}_From_Featured_Qty`] = 0;
+                        masterDataMap[pid][`Item_${i}_From_Category_Qty`] = 0;
+                        masterDataMap[pid][`Seq_Item_${i}`] = "";
+                    }
 
                     let totalItemCount = 0;
                     if (Array.isArray(o.finalCartItems)) {
