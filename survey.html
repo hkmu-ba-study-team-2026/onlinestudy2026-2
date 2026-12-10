@@ -375,6 +375,57 @@
         "Greek Yogurt: Slowly crafted with organic ingredients. Made with USDA organic whole milk."
     ];
 
+    // ==================== Block randomization helpers (added Dec 2026) ====================
+    // A shared counter in Firebase gives each participant a sequence number. Participants are
+    // grouped into blocks of 4; each block contains 2 AI and 2 Static assignments in a random order.
+    const BLOCK_SIZE = 4;
+
+    function withTimeout(promise, ms) {
+        return Promise.race([
+            promise,
+            new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
+        ]);
+    }
+
+    // Deterministic shuffle of one block, so every browser derives the same order for block n
+    function blockOrder(blockNo) {
+        let seed = (blockNo * 2654435761 + 12345) >>> 0;
+        const rand = () => {
+            seed = (seed + 0x6D2B79F5) >>> 0;
+            let t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const arr = ["AI_Personalized", "AI_Personalized", "Traditional_Static", "Traditional_Static"];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(rand() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    async function assignConditionByBlock() {
+        const randomValue = Math.random();
+        try {
+            const result = await withTimeout(
+                db.ref('assignment_counter/freshmart_study1').transaction(current => (current || 0) + 1),
+                6000
+            );
+            if (!result || !result.committed) throw new Error("transaction not committed");
+            const index = result.snapshot.val() - 1;              // 0-based position
+            const block = Math.floor(index / BLOCK_SIZE);
+            const condition = blockOrder(block)[index % BLOCK_SIZE];
+            return { condition, method: "block4", index, block, randomValue };
+        } catch (err) {
+            console.warn("Block assignment unavailable, using simple randomization:", err);
+            return {
+                condition: randomValue < 0.5 ? "AI_Personalized" : "Traditional_Static",
+                method: "simple_fallback", index: null, block: null, randomValue
+            };
+        }
+    }
+
     async function handleSubmit(event) {
         event.preventDefault();
 
@@ -415,16 +466,46 @@
 
         let nudgeText = "";
 
-        // ★ 1. 產生 0.0 - 1.0 的隨機變數與實驗條件 ★
-        const randomAssignmentVal = Math.random();
-        const isExperimentalGroup = randomAssignmentVal < 0.5;
-        const conditionGroup = isExperimentalGroup ? "AI_Personalized" : "Traditional_Static";
+        // ★ 1. Block randomization (block size 4: 2 AI + 2 Static, shuffled) — added Dec 2026 ★
+        const assignment = await assignConditionByBlock();
+        const conditionGroup = assignment.condition;
+        const isExperimentalGroup = (conditionGroup === "AI_Personalized");
+        const randomAssignmentVal = assignment.randomValue;   // kept for compatibility with older records
 
-        // 存入 localStorage 供後續跨頁追蹤
         localStorage.setItem('random_variable', randomAssignmentVal);
         localStorage.setItem('experiment_condition', conditionGroup);
 
-        // ★ 2. 根據分組生成文案 ★
+        // ★ 2. Save the assignment immediately (before calling Gemini), so drop-outs during the wait are recorded ★
+        const STATIC_NUDGE = 'Consider items with an ‘eco-friendly’ badge, which are produced using sustainable practices.';
+        let recordRef = null;
+        try {
+            recordRef = db.ref('survey_section1').push();
+            await withTimeout(recordRef.set({
+                participantID: participantNum,
+                section: 1,
+                type: "single_choice",
+                submittedAt: new Date().toLocaleString(),
+                submittedAtTimestamp: Date.now(),
+                randomVariable: randomAssignmentVal,
+                conditionGroup: conditionGroup,
+                isExperimental: isExperimentalGroup,
+                assignmentMethod: assignment.method,          // "block4" or "simple_fallback"
+                assignmentIndex: assignment.index,            // position in the shared sequence (block method only)
+                assignmentBlock: assignment.block,
+                nudgeContent: "",
+                nudgeSource: "pending",
+                selectedFeatureKey: selectedFeature.key,
+                selectedFeatureLabel: selectedFeature.label,
+                responses: survey1Responses
+            }), 8000);
+        } catch (dbError) {
+            console.error('❌ Firebase Section 1 initial save error:', dbError);
+        }
+
+        // ★ 3. Generate the message by condition ★
+        let nudgeSource = "static";
+        let nudgeError = "";
+        const apiStart = Date.now();
         if (isExperimentalGroup) {
             try {
                 console.log("📤 [Experimental Group] Requesting AI Nudge...");
@@ -441,6 +522,8 @@
                     } else if (recommendations && recommendations.recommendation) {
                         nudgeText = recommendations.recommendation;
                     }
+                    if (!nudgeText) throw new Error("Empty recommendation returned");
+                    nudgeSource = "gemini_live";
                     localStorage.setItem('recommendations', JSON.stringify(recommendations));
                     localStorage.setItem('nudge_text', nudgeText);
                 } else {
@@ -448,37 +531,40 @@
                 }
             } catch (error) {
                 console.error('❌ [API Request Failed]:', error);
-                nudgeText = 'Consider items with an ‘eco-friendly’ badge, which are produced using sustainable practices.';
+                nudgeText = STATIC_NUDGE;
+                nudgeSource = "ai_failed_fallback_static";
+                nudgeError = String(error && error.message ? error.message : error).slice(0, 300);
                 localStorage.setItem('nudge_text', nudgeText);
             }
         } else {
             console.log("📦 [Control Group] Using Traditional Static Nudge...");
-            // 修正：直接指派，不加 const 重複宣告
-            nudgeText = 'Consider items with an ‘eco-friendly’ badge, which are produced using sustainable practices.';
+            nudgeText = STATIC_NUDGE;
             localStorage.setItem('nudge_text', nudgeText);
         }
 
-        // ★ 3. 寫入 Firebase (包含隨機變數與分組結果) ★
-        const firebaseData = {
-            participantID: participantNum,
-            section: 1,
-            type: "single_choice",
-            submittedAt: new Date().toLocaleString(),
-            submittedAtTimestamp: Date.now(),
-            randomVariable: randomAssignmentVal,      // 記錄精確浮點數 (0.0 ~ 1.0)
-            conditionGroup: conditionGroup,          // 記錄 "AI_Personalized" 或 "Traditional_Static"
-            isExperimental: isExperimentalGroup,     // 記錄布林值 true/false
+        // ★ 4. Update the same Firebase record with the message actually shown ★
+        const finalFields = {
             nudgeContent: nudgeText,
-            selectedFeatureKey: selectedFeature.key,
-            selectedFeatureLabel: selectedFeature.label,
-            responses: survey1Responses
+            nudgeSource: nudgeSource,
+            nudgeError: nudgeError,
+            apiResponseMs: isExperimentalGroup ? (Date.now() - apiStart) : 0,
+            messageReadyTimestamp: Date.now()
         };
-
         try {
-            await db.ref('survey_section1').push(firebaseData);
-            console.log("✅ Saved Section 1 with condition to Firebase:", conditionGroup, randomAssignmentVal);
+            if (recordRef) {
+                await withTimeout(recordRef.update(finalFields), 8000);
+            } else {
+                await db.ref('survey_section1').push(Object.assign({
+                    participantID: participantNum, section: 1, type: "single_choice",
+                    submittedAt: new Date().toLocaleString(), submittedAtTimestamp: Date.now(),
+                    randomVariable: randomAssignmentVal, conditionGroup: conditionGroup, isExperimental: isExperimentalGroup,
+                    assignmentMethod: assignment.method, assignmentIndex: assignment.index, assignmentBlock: assignment.block,
+                    selectedFeatureKey: selectedFeature.key, selectedFeatureLabel: selectedFeature.label, responses: survey1Responses
+                }, finalFields));
+            }
+            console.log("✅ Saved Section 1 with condition to Firebase:", conditionGroup, assignment.method);
         } catch (dbError) {
-            console.error('❌ Firebase Section 1 save error:', dbError);
+            console.error('❌ Firebase Section 1 update error:', dbError);
         }
 
         window.location.href = 'survey2.html';
