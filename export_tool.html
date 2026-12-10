@@ -171,7 +171,15 @@
         // 9. AI Familiarity, Attitude & Perceived Likelihood (Items 36-38)
         { key: "q_ai_familiar",               header: "Post_Item36_AI_Familiar" },
         { key: "q_ai_positive_attitude",      header: "Post_Item37_AI_PositiveAttitude" },
-        { key: "q_ai_generated_likelihood",   header: "Post_Item38_AI_GeneratedLikelihood" }
+        { key: "q_ai_generated_likelihood",   header: "Post_Item38_AI_GeneratedLikelihood" },
+        // Added Dec 2026
+        { key: "q_wtp_consider_buying", header: "Post_New_WTP_ConsiderBuying" },
+        { key: "q_wtp_likelihood_high", header: "Post_New_WTP_LikelihoodHigh" },
+        { key: "q_ai_believe_written_by_ai", header: "Post_New_AI_BelieveWrittenByAI" },
+        { key: "q_ai_seemed_computer_generated", header: "Post_New_AI_SeemedComputerGenerated" },
+        { key: "q_msg_persuasive", header: "Post_New_Msg_Persuasive" },
+        { key: "q_msg_relevant", header: "Post_New_Msg_Relevant" },
+        { key: "q_msg_influenced_choice", header: "Post_New_Msg_InfluencedChoice" }
     ];
 
     async function exportData() {
@@ -217,6 +225,7 @@
                 // 1. Consent 區段
                 row["Participant_ID"] = pid;
                 row["Consent_Agreed_Time"] = "";
+                row["Consent_Agreed_UTC"] = "";   // added Dec 2026 (ISO, UTC)
                 row["Consent_Agreed_Response"] = "";
                 row["Is_Adult_Response"] = "";
                 row["Is_Eligible"] = "";
@@ -247,10 +256,12 @@
                 row["Visit_Duration_Seconds"] = 0;
                 row["Has_Checkout"] = "No";
                 row["Checkout_Time"] = "";
+                row["Checkout_UTC"] = "";   // added Dec 2026 (ISO, UTC)
                 row["Order_Total_Amount"] = 0;
                 row["Featured_Items_Total_Qty"] = 0;
                 row["Featured_Items_Total_Amount"] = 0;
                 row["Total_Cart_Items_Qty"] = 0;
+                row["Store_Click_Count"] = "";   // added Dec 2026
 
                 // 6. 商品 1 ~ 36 詳細行為[cite: 10, 11]
                 for (let i = 1; i <= 36; i++) {
@@ -267,6 +278,8 @@
 
                 // 注意力檢查原始作答 (Item 15 & Item 35)
                 row["Attn_Check_Item15_Ans"] = "";
+                row["Post_New_Msg_MentionedFeature"] = "";   // added Dec 2026
+                row["Post_Submitted_UTC"] = "";   // added Dec 2026 (ISO, UTC)
                 row["Attn_Check_Item35_Ans"] = "";
 
                 // 8. 人口統計變項 (對應 Items 39-46)
@@ -295,6 +308,7 @@
                 const pid = c.participantID;
                 if (masterDataMap[pid]) {
                     masterDataMap[pid]["Consent_Agreed_Time"] = c.agreedAt || "";
+                    masterDataMap[pid]["Consent_Agreed_UTC"] = (c.agreedAtTimestamp ? new Date(c.agreedAtTimestamp).toISOString() : "");
                     masterDataMap[pid]["Consent_Agreed_Response"] = c.agreeConsentResponse || (c.consentGiven ? "yes" : "no") || "";
                     masterDataMap[pid]["Is_Adult_Response"] = c.isAdultResponse || (c.isAdult ? "yes" : "no") || "";
                     const isEligible = c.isEligible !== undefined ? c.isEligible : (c.consentGiven && c.isAdult);
@@ -373,11 +387,13 @@
                 if (masterDataMap[pid]) {
                     masterDataMap[pid]["Has_Checkout"] = "Yes";
                     masterDataMap[pid]["Checkout_Time"] = o.checkoutTime || "";
+                    masterDataMap[pid]["Checkout_UTC"] = (o.checkoutTimestamp ? new Date(o.checkoutTimestamp).toISOString() : "");
                     masterDataMap[pid]["Store_Enter_Time"] = o.enterTime || masterDataMap[pid]["Store_Enter_Time"] || "";
                     masterDataMap[pid]["Store_Leave_Time"] = o.checkoutTime || masterDataMap[pid]["Store_Leave_Time"] || "";
                     masterDataMap[pid]["Visit_Duration_Seconds"] = o.durationSeconds || masterDataMap[pid]["Visit_Duration_Seconds"] || 0;
                     masterDataMap[pid]["Order_Total_Amount"] = o.orderTotal || 0;
                     masterDataMap[pid]["Featured_Items_Total_Qty"] = o.featuredProductCount || 0;
+                    masterDataMap[pid]["Store_Click_Count"] = (o.storeClickCount !== undefined) ? o.storeClickCount : "";
 
                     let calcFeaturedAmount = o.featuredProductTotalAmount;
                     if (calcFeaturedAmount === undefined && Array.isArray(o.finalCartItems)) {
@@ -468,6 +484,8 @@
 
                     masterDataMap[pid]["Passed_Attention_Check"] = p.passedAttentionCheck !== undefined ? (p.passedAttentionCheck ? "Yes" : "No") : "";
                     masterDataMap[pid]["Study_Status"] = p.status || "";
+                    masterDataMap[pid]["Post_New_Msg_MentionedFeature"] = p.messageFeatureCheck || "";
+                    masterDataMap[pid]["Post_Submitted_UTC"] = (p.submittedAtTimestamp ? new Date(p.submittedAtTimestamp).toISOString() : "");
 
                     // 填入質性開放題
                     if (p.openResponses) {
