@@ -943,7 +943,8 @@
         // ★ 3. 整合至最終寫入 Firebase 的資料物件 ★
         const finalRecord = {
             participantID: pid,
-            submittedAt: new Date().toLocaleString(),
+            submittedAt: new Date().toLocaleString('en-US'),
+            submittedAtTimestamp: Date.now(),   // added Dec 2026
             passedAttentionCheck: passedAttentionCheck,
             status: passedAttentionCheck ? "Completed" : "Failed Attention Check",
             attentionCheckAnswers: attentionCheckData, // 原始注意力檢查數據
