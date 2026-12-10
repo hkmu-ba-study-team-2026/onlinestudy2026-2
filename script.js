@@ -111,7 +111,9 @@ const products = [
     { id: 36, name: "Grain & Seed Bread", price: 4.97, isFeatured: false }
 ];
 
-let clickCount = parseInt(localStorage.getItem('siteClickCount')) || 0;
+// Count clicks on the store page only (reset on page load; added Dec 2026)
+let clickCount = 0;
+localStorage.setItem('siteClickCount', 0);
 document.addEventListener('click', function () {
     clickCount++;
     localStorage.setItem('siteClickCount', clickCount);
@@ -128,8 +130,10 @@ window.addEventListener('beforeunload', function () {
 
     const logObj = {
         participantID: currentPID || getPID(),
-        enter: visitStart.toLocaleString(),
-        leave: end.toLocaleString(),
+        enter: visitStart.toLocaleString('en-US'),
+        leave: end.toLocaleString('en-US'),
+        enterTimestamp: visitStart.getTime(),   // added Dec 2026
+        leaveTimestamp: end.getTime(),          // added Dec 2026
         totalSecond: sec,
         showTime: duration
     };
@@ -289,7 +293,8 @@ function recordAbandon(cartData) {
     const items = cartData.map(i => ({ id: i.id, name: i.name, quantity: i.quantity, price: i.price }));
     const log = {
         participantID: currentPID || getPID(),
-        abandonTime: new Date().toLocaleString(),
+        abandonTime: new Date().toLocaleString('en-US'),
+        abandonTimestamp: Date.now(),   // added Dec 2026
         cartItems: items,
         cartTotal: sum
     };
@@ -361,9 +366,11 @@ document.getElementById('checkout-btn')?.addEventListener('click', async functio
 
     const checkoutFirebaseData = {
         participantID: currentPID || getPID(),
-        enterTime: new Date(pageStartTime).toLocaleString(),
-        leaveTime: new Date(pageEndTime).toLocaleString(),
-        checkoutTime: new Date(pageEndTime).toLocaleString(),
+        enterTime: new Date(pageStartTime).toLocaleString('en-US'),
+        leaveTime: new Date(pageEndTime).toLocaleString('en-US'),
+        checkoutTime: new Date(pageEndTime).toLocaleString('en-US'),
+        enterTimestamp: pageStartTime,      // added Dec 2026
+        checkoutTimestamp: pageEndTime,     // added Dec 2026
         nudgeContent: localStorage.getItem('nudge_text') || "",
         durationSeconds: durationInSeconds,
         formattedDuration: formattedDuration,
@@ -373,7 +380,8 @@ document.getElementById('checkout-btn')?.addEventListener('click', async functio
         sourceBreakdown: sourceBreakdownMap,
         featuredProductCount: featuredCnt,
         featuredProductTotalAmount: parseFloat(featuredTotal.toFixed(2)), // 精確儲存 Featured 總金額
-        orderTotal: parseFloat(total.toFixed(2))
+        orderTotal: parseFloat(total.toFixed(2)),
+        storeClickCount: clickCount   // added Dec 2026: clicks on the store page before checkout
     };
 
     try {
