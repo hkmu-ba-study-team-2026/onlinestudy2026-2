@@ -625,6 +625,11 @@
                 // 2. AI Nudge 推薦文案與隨機變數[cite: 6]
                 row["Experiment_Condition"] = "";
                 row["Random_Assignment_Val"] = "";
+                row["Assignment_Method"] = "";   // added Dec 2026
+                row["Assignment_Index"] = "";
+                row["Nudge_Source"] = "";
+                row["API_Response_Ms"] = "";
+                row["Nudge_Error"] = "";
                 row["AI_Nudge_Text"] = "";
 
                 // 3. Pre-Survey Section 1A 區段 (單選最重視特徵)
@@ -715,6 +720,11 @@
                     masterDataMap[pid]["Pre_S1_Submitted_Time"] = s.submittedAt || "";
                     masterDataMap[pid]["Experiment_Condition"] = s.conditionGroup || (s.isExperimental ? "AI_Personalized" : "Traditional_Static") || "";
                     masterDataMap[pid]["Random_Assignment_Val"] = s.randomVariable !== undefined ? s.randomVariable : "";
+                    masterDataMap[pid]["Assignment_Method"] = s.assignmentMethod || "simple";
+                    masterDataMap[pid]["Assignment_Index"] = (s.assignmentIndex !== undefined && s.assignmentIndex !== null) ? s.assignmentIndex : "";
+                    masterDataMap[pid]["Nudge_Source"] = s.nudgeSource || "";
+                    masterDataMap[pid]["API_Response_Ms"] = (s.apiResponseMs !== undefined) ? s.apiResponseMs : "";
+                    masterDataMap[pid]["Nudge_Error"] = s.nudgeError || "";
                     masterDataMap[pid]["AI_Nudge_Text"] = s.nudgeContent || "";
                     const choice = resolveSection1Choice(s);
                     masterDataMap[pid]["Pre_S1_Most_Important_Feature_Key"] = choice.key;
